@@ -1,3 +1,16 @@
+## v1.5.2（versionCode 103）站内设置页（不离开 QQ）
+
+- 点击 QQ 设置里的 **QQTamer** 入口，改为在 QQ 进程内直接展开整页设置（Dialog + ScrollView，全代码绘制，
+  浅灰底 + 白色圆角卡片 + 蓝色 Switch），**不再跳转模块 App、不再弹「即将离开QQ」确认**。
+- 配置写入 QQ 自己的 `files/qq_tamer_host.conf`（0644）：QQ 进程有写权限，hook 侧 `QQConfig` 的候选路径
+  本来就包含 `/data/user/0/com.tencent.mobileqq/files/qq_tamer_host.conf`，所以站内开关**不需要 root**、
+  也不用跨进程读写模块 prefs；改完强制停止 QQ 重开生效。
+- 真机验证：`SettingEntry: 已在 QQ 内打开设置页` → 切换「降级后台精确闹钟」→
+  `SettingPanel saved /data/user/0/com.tencent.mobileqq/files/qq_tamer_host.conf` →
+  重启 QQ 后 `confSrc=host-conf gen=1796354079120`，`alarm=true` 已生效。
+
+---
+
 ## v1.5.1（versionCode 102）QQ 设置页总入口
 
 - **在 QQ 自己的「设置 → 功能」分组里加了一个 QQTamer 入口**，点击打开模块的 QQ 风格设置页，

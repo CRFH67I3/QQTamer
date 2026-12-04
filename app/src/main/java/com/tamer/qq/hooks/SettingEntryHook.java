@@ -281,6 +281,16 @@ public final class SettingEntryHook {
         if (ctx == null) {
             ctx = fallbackCtx;
         }
+        // 优先在 QQ 进程内开整页设置：不离开 QQ、不需要 QQ 的「即将离开」确认
+        if (ctx instanceof android.app.Activity) {
+            try {
+                SettingPanel.show((android.app.Activity) ctx);
+                HookUtil.log("SettingEntry: 已在 QQ 内打开设置页");
+                return;
+            } catch (Throwable t) {
+                HookUtil.log("SettingEntry: 站内设置页失败，回退到模块 Activity: " + t);
+            }
+        }
         try {
             Intent intent = new Intent();
             intent.setClassName(com.tamer.qq.QQConfig.MODULE_PKG, MODULE_ACTIVITY);

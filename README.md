@@ -12,9 +12,9 @@
 > and these docs. The code has not been long-term audited by humans — evaluate
 > the risk yourself; human review and PRs are welcome.
 
-最新发布 **v1.5.1**（versionCode 102）：**QQ 9.3.85.43200 适配** + **QQ 设置页总入口** + 源码树恢复到与发布件一致 + 仓库内自带可复现构建。
+最新发布 **v1.5.2**（versionCode 103）：**QQ 9.3.85.43200 适配** + **QQ 设置页总入口（站内整页设置，不离开 QQ）** + 源码树恢复到与发布件一致 + 仓库内自带可复现构建。
 
-Latest release **v1.5.1** (versionCode 102): support for QQ 9.3.85.43200, a settings entry injected into QQ's own
+Latest release **v1.5.2** (versionCode 103): support for QQ 9.3.85.43200, a settings entry injected into QQ's own
 release artifact, and a self-contained build pipeline inside the repo.
 
 > **v1.5.0 源码树说明**：此前的仓库源码只到 v1.1.3，而发布件是 v1.4.95（设备实装版，源码未并入）。
@@ -128,6 +128,12 @@ v1.5.1 起在 QQ 自己的「设置 → 功能」分组末尾注入一项 **QQTa
 日志链路：`SettingEntry armed on …main.b#f` → `SettingEntry injected into 分组「功能」` →
 `SettingEntry: 已打开模块设置页`。
 
+v1.5.2 起默认走**站内设置页**：点击入口直接在当前 QQ Activity 上铺一层整页 Dialog（代码绘制，
+浅灰底 + 白色卡片 + 蓝色 Switch），不再离开 QQ、不再有跳转确认。开关写入 QQ 自己的
+`files/qq_tamer_host.conf`（0644），hook 侧 `QQConfig` 候选路径已包含它，因此站内开关**不需要 root**；
+改完强制停止 QQ 重开生效。日志：`SettingEntry: 已在 QQ 内打开设置页` → `SettingPanel saved …` →
+重启后 `confSrc=host-conf`。若站内页构造失败会自动回退到打开模块 Activity。
+
 ## 设计原则（风控优先）/ Design principles (risk-control first)
 
 - 只做 Java 层钩子，不碰 native 库、不碰 MSF 协议与登录链路 / Java-layer hooks only;
@@ -138,7 +144,7 @@ v1.5.1 起在 QQ 自己的「设置 → 功能」分组末尾注入一项 **QQTa
 ## 安装使用 / Installation
 
 1. Magisk/KernelSU + Zygisk + LSPosed 环境 / rooted device with Zygisk + LSPosed;
-2. 安装 `apk/QQTamer-v1.5.1.apk`（或自行构建的 `dist/QQTamer-v1.5.1.apk`）;
+2. 安装 `apk/QQTamer-v1.5.2.apk`（或自行构建的 `dist/QQTamer-v1.5.2.apk`）;
 3. LSPosed 中启用模块，作用域勾选 **QQ(com.tencent.mobileqq)**；启用「系统框架收敛」时再勾 **Android 系统**;
 4. 打开模块桌面图标可调开关（纯代码 UI，无资源依赖）;
 5. **强制停止 QQ 后重新打开**生效。
