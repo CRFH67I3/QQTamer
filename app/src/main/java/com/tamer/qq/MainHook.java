@@ -72,6 +72,13 @@ public class MainHook implements de.robv.android.xposed.IXposedHookLoadPackage {
                     com.tamer.qq.hooks.HotfixGuard.hook(classLoader2, qQConfigLoadForHook2);
                 }
             });
+            // QQ 设置页里的总入口（点击打开模块自己的 QQ 风格设置页）
+            safe("SettingEntry", new com.tamer.qq.MainHook.Thunk() {
+                @Override // com.tamer.qq.MainHook.Thunk
+                public void run() {
+                    com.tamer.qq.hooks.SettingEntryHook.hook(classLoader2, qQConfigLoadForHook2);
+                }
+            });
             if (z) {
                 final java.lang.String str = (loadPackageParam.appInfo == null || loadPackageParam.appInfo.dataDir == null) ? "/data/data/com.tencent.mobileqq" : loadPackageParam.appInfo.dataDir;
                 safe("ThemeDownloadFix", new com.tamer.qq.MainHook.Thunk() { // from class: com.tamer.qq.MainHook.4

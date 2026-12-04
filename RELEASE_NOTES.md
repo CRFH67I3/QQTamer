@@ -1,3 +1,17 @@
+## v1.5.1（versionCode 102）QQ 设置页总入口
+
+- **在 QQ 自己的「设置 → 功能」分组里加了一个 QQTamer 入口**，点击打开模块的 QQ 风格设置页，
+  不用再去桌面找图标。入口图标复用设置页里已有条目的图标 id（优先「通用」），文案/副标题随模块走。
+  锚点：`com.tencent.mobileqq.setting.main.b#f(Context)List`（分组列表）、
+  `setting.processor.b`（分组，`a`=条目 List、`b`=标题）、
+  `setting.processor.i(Context,int,CharSequence,int,String)` + `B(Function0)`（条目与点击回调）。
+- 首次点击会弹 QQ 自己的「即将离开QQ 打开其他应用」确认，选「允许」即可。
+- 真机验证（QQ 9.3.85 / 16920）：日志 `SettingEntry armed on …main.b#f` →
+  打开设置页后 `SettingEntry injected into 分组「功能」` → 点击 `SettingEntry: 已打开模块设置页`，
+  任务栈出现 `com.tamer.qq/.ui.SettingsActivity`。
+
+---
+
 ## v1.5.0（versionCode 101）QQ 9.3.85.43200 适配
 
 - **适配 QQ 9.3.85.43200（versionCode 16920）**：NT 分支依赖的锚点全部复核通过（vas-splash 缓存读取、

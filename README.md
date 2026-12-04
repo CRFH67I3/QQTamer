@@ -12,9 +12,9 @@
 > and these docs. The code has not been long-term audited by humans — evaluate
 > the risk yourself; human review and PRs are welcome.
 
-最新发布 **v1.5.0**（versionCode 101）：**QQ 9.3.85.43200 适配** + 源码树恢复到与发布件一致 + 仓库内自带可复现构建。
+最新发布 **v1.5.1**（versionCode 102）：**QQ 9.3.85.43200 适配** + **QQ 设置页总入口** + 源码树恢复到与发布件一致 + 仓库内自带可复现构建。
 
-Latest release **v1.5.0** (versionCode 101): support for QQ 9.3.85.43200, source tree restored to match the
+Latest release **v1.5.1** (versionCode 102): support for QQ 9.3.85.43200, a settings entry injected into QQ's own
 release artifact, and a self-contained build pipeline inside the repo.
 
 > **v1.5.0 源码树说明**：此前的仓库源码只到 v1.1.3，而发布件是 v1.4.95（设备实装版，源码未并入）。
@@ -76,7 +76,7 @@ release artifact, and a self-contained build pipeline inside the repo.
 | Wadl / YunGame / WinkPublish / ColorNoteSmallScreen / Ilink2KeepAlive 服务类 | 8 个类全部存在 |
 | `com.tencent.mobileqq.activity.SplashActivity`（配置投递钩子） | 存在 |
 
-真机日志（v1.5.0 重建版，QQ 9.3.85 / versionCode 16920，Android 13）：
+真机日志（v1.5.x 重建版，QQ 9.3.85 / versionCode 16920，Android 13）：
 
 ```
 [QQTamer] hostFlavor=nt versionCode=16920
@@ -112,6 +112,22 @@ release artifact, and a self-contained build pipeline inside the repo.
 > 首次在设置页切换开关时，Magisk 会弹一次 root 授权（模块需要 root 才能写 `/data/local/tmp`）。
 > 不授予 root 时，开关只会留在模块自己的 prefs 里，QQ 侧读不到。
 
+## QQ 设置页入口 / Entry inside QQ settings
+
+v1.5.1 起在 QQ 自己的「设置 → 功能」分组末尾注入一项 **QQTamer**，点击打开模块的 QQ 风格设置页
+（不用再去桌面找图标）。入口图标复用设置页里已有条目的图标 id（优先「通用」），风格与 QQ 自带条目一致。
+
+| 依赖锚点（9.3.85.43200 已核对） | 用途 |
+| --- | --- |
+| `com.tencent.mobileqq.setting.main.b#f(Context)List` | 返回全部设置分组，hook 后往目标分组追加条目 |
+| `com.tencent.mobileqq.setting.processor.b` | 分组对象：`a` = 条目 List（getter `b()`）、`b` = 标题（getter `c()`） |
+| `com.tencent.mobileqq.setting.processor.i(Context,int,CharSequence,int,String)` | 普通设置项构造 |
+| `com.tencent.mobileqq.setting.processor.i#B(kotlin.jvm.functions.Function0)` | 点击回调（用动态代理实现） |
+
+首次点击会弹 QQ 自己的「即将离开QQ 打开其他应用」确认，选「允许」即可。
+日志链路：`SettingEntry armed on …main.b#f` → `SettingEntry injected into 分组「功能」` →
+`SettingEntry: 已打开模块设置页`。
+
 ## 设计原则（风控优先）/ Design principles (risk-control first)
 
 - 只做 Java 层钩子，不碰 native 库、不碰 MSF 协议与登录链路 / Java-layer hooks only;
@@ -122,7 +138,7 @@ release artifact, and a self-contained build pipeline inside the repo.
 ## 安装使用 / Installation
 
 1. Magisk/KernelSU + Zygisk + LSPosed 环境 / rooted device with Zygisk + LSPosed;
-2. 安装 `apk/QQTamer-v1.5.0.apk`（或自行构建的 `dist/QQTamer-v1.5.0.apk`）;
+2. 安装 `apk/QQTamer-v1.5.1.apk`（或自行构建的 `dist/QQTamer-v1.5.1.apk`）;
 3. LSPosed 中启用模块，作用域勾选 **QQ(com.tencent.mobileqq)**；启用「系统框架收敛」时再勾 **Android 系统**;
 4. 打开模块桌面图标可调开关（纯代码 UI，无资源依赖）;
 5. **强制停止 QQ 后重新打开**生效。
