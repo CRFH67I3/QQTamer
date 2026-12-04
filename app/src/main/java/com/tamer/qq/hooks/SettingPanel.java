@@ -222,19 +222,18 @@ public final class SettingPanel {
         card.addView(texts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final Switch sw = new Switch(activity);
+        final Toggle sw = new Toggle(activity);
         Boolean cur = values.get(key);
         boolean on = cur != null ? cur.booleanValue() : com.tamer.qq.QQConfig.defaultValueOf(key);
         sw.setChecked(on);
-        sw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+        sw.setOnChangeListener(new Toggle.OnChange() {
             @Override
-            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+            public void onChanged(boolean isChecked) {
                 values.put(key, Boolean.valueOf(isChecked));
                 writeConf(activity, values);
             }
         });
-        card.addView(sw, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(sw, new LinearLayout.LayoutParams(dp(activity, 46), dp(activity, 26)));
 
         LinearLayout wrap = new LinearLayout(activity);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -294,8 +293,58 @@ public final class SettingPanel {
         return map;
     }
 
-    private static void writeConf(Context context, Map<String, Boolean> values) {
-        try {
+    /** 自绘开关：不依赖系统 Switch 的主题尺寸，避免被 MIUI 主题压成 0 宽。 */
+    static final class Toggle extends View {
+        interface OnChange {
+            void onChanged(boolean checked);
+        }
+
+        private final android.graphics.Paint paint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private boolean checked;
+        private OnChange listener;
+
+        Toggle(Context context) {
+            super(context);
+            setClickable(true);
+        }
+
+        void setChecked(boolean value) {
+            checked = value;
+            invalidate();
+        }
+
+        void setOnChangeListener(OnChange l) {
+            listener = l;
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            float w = getWidth();
+            float h = getHeight();
+            float r = h / 2f;
+            paint.setColor(checked ? 0xFF1E88E5 : 0xFFD0D3D8);
+            canvas.drawRoundRect(0, 0, w, h, r, r, paint);
+            float inset = Math.max(2f, h * 0.10f);
+            paint.setColor(0xFFFFFFFF);
+            float cx = checked ? w - r : r;
+            canvas.drawCircle(cx, r, r - inset, paint);
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent event) {
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                checked = !checked;
+                invalidate();
+                if (listener != null) {
+                    listener.onChanged(checked);
+                }
+            }
+            return true;
+        }
+    }
+
+    private static void writeConf(Context context, Map<String, Boolean> values) {        try {
             StringBuilder sb = new StringBuilder();
             for (String key : com.tamer.qq.QQConfig.BOOLEAN_KEYS) {
                 Boolean v = values.get(key);

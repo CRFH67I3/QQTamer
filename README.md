@@ -128,8 +128,10 @@ v1.5.1 起在 QQ 自己的「设置 → 功能」分组末尾注入一项 **QQTa
 日志链路：`SettingEntry armed on …main.b#f` → `SettingEntry injected into 分组「功能」` →
 `SettingEntry: 已打开模块设置页`。
 
+![QQ 设置页内的站内设置页](docs/settings-panel.png)
+
 v1.5.2 起默认走**站内设置页**：点击入口直接在当前 QQ Activity 上铺一层整页 Dialog（代码绘制，
-浅灰底 + 白色卡片 + 蓝色 Switch），不再离开 QQ、不再有跳转确认。开关写入 QQ 自己的
+浅灰底 + 白色卡片 + 蓝色自绘开关），不再离开 QQ、不再有跳转确认。开关写入 QQ 自己的
 `files/qq_tamer_host.conf`（0644），hook 侧 `QQConfig` 候选路径已包含它，因此站内开关**不需要 root**；
 改完强制停止 QQ 重开生效。日志：`SettingEntry: 已在 QQ 内打开设置页` → `SettingPanel saved …` →
 重启后 `confSrc=host-conf`。若站内页构造失败会自动回退到打开模块 Activity。
