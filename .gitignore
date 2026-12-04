@@ -20,6 +20,9 @@ __pycache__/
 *.pyc
 tools/icon/*.ps1
 
+# 主题包体积大，构建时从 apk/QQTamer-v1.4.95.apk 抽取
+app/src/main/assets/qq8211_theme810_pack.tar.gz
+
 # local junk
 *.log
 _tmp/

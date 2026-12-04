@@ -1,96 +1,124 @@
 package com.tamer.qq.hooks;
 
-import android.app.Activity;
-import android.app.Application;
-import android.os.Bundle;
-
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XC_MethodHook.MethodHookParam;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
-
-/**
- * 前台/后台跟踪：通过 Application 生命周期回调统计 started Activity 数。
- * 所有“仅后台生效”的省电钩子都以此为准；前台状态绝不干预。
- * 说明：匿名回调按编译桩签名声明（运行时同名同签名，注册即生效）。
- */
+/* JADX INFO: loaded from: classes.dex */
 public final class AppForeBack {
-    private static final AtomicBoolean sInstalled = new AtomicBoolean(false);
-    private static final AtomicBoolean sFgLogged = new AtomicBoolean(false);
-    private static final AtomicBoolean sBgLogged = new AtomicBoolean(false);
-    private static final AtomicInteger sStarted = new AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicBoolean sInstalled = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.atomic.AtomicBoolean sFgLogged = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.atomic.AtomicBoolean sBgLogged = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.atomic.AtomicInteger sStarted = new java.util.concurrent.atomic.AtomicInteger(0);
     private static volatile boolean sForeground = true;
-    private static final CopyOnWriteArrayList<Runnable> sBgEnter = new CopyOnWriteArrayList<Runnable>();
-    private static final CopyOnWriteArrayList<Runnable> sFgEnter = new CopyOnWriteArrayList<Runnable>();
+    private static final java.util.concurrent.CopyOnWriteArrayList<java.lang.Runnable> sBgEnter = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.concurrent.CopyOnWriteArrayList<java.lang.Runnable> sFgEnter = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    public static boolean isForeground() { return sForeground; }
+    public static boolean isForeground() {
+        return sForeground;
+    }
 
-    public static void addOnBackgroundEnter(Runnable r) { if (r != null) sBgEnter.add(r); }
-    public static void addOnForegroundEnter(Runnable r) { if (r != null) sFgEnter.add(r); }
+    public static void addOnBackgroundEnter(java.lang.Runnable runnable) {
+        if (runnable != null) {
+            sBgEnter.add(runnable);
+        }
+    }
 
-    private static void enterBackground() {
+    public static void addOnForegroundEnter(java.lang.Runnable runnable) {
+        if (runnable != null) {
+            sFgEnter.add(runnable);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void enterBackground() {
         sForeground = false;
         if (sBgLogged.compareAndSet(false, true)) {
-            HookUtil.log("background entered (once per cold start)");
+            com.tamer.qq.hooks.HookUtil.log("background entered (once per cold start)");
         }
-        for (Runnable r : sBgEnter) {
-            try { r.run(); } catch (Throwable t) { HookUtil.log("bg-enter task failed: " + t); }
+        java.util.Iterator<java.lang.Runnable> it = sBgEnter.iterator();
+        while (it.hasNext()) {
+            try {
+                it.next().run();
+            } catch (java.lang.Throwable th) {
+                com.tamer.qq.hooks.HookUtil.log("bg-enter task failed: " + th);
+            }
         }
     }
 
-    private static void enterForeground() {
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void enterForeground() {
         sForeground = true;
         if (sFgLogged.compareAndSet(false, true)) {
-            HookUtil.log("foreground entered (once per cold start)");
+            com.tamer.qq.hooks.HookUtil.log("foreground entered (once per cold start)");
         }
-        for (Runnable r : sFgEnter) {
-            try { r.run(); } catch (Throwable t) { HookUtil.log("fg-enter task failed: " + t); }
+        java.util.Iterator<java.lang.Runnable> it = sFgEnter.iterator();
+        while (it.hasNext()) {
+            try {
+                it.next().run();
+            } catch (java.lang.Throwable th) {
+                com.tamer.qq.hooks.HookUtil.log("fg-enter task failed: " + th);
+            }
         }
     }
 
-    /** hook Application.onCreate 注册生命周期回调（主进程内只装一次） */
-    public static void install(final ClassLoader cl) {
-        if (!sInstalled.compareAndSet(false, true)) return;
-        try {
-            Class<?> appCls = XposedHelpers.findClass("android.app.Application", cl);
-            XC_MethodHook after = new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        Object app = param.thisObject;
-                        if (app == null) return;
-                        Application.ActivityLifecycleCallbacks cb = new Application.ActivityLifecycleCallbacks() {
-                            @Override public void onActivityCreated(Activity a, Bundle b) { }
-                            @Override public void onActivityStarted(Activity a) {
-                                int n = sStarted.incrementAndGet();
-                                if (n == 1 && !sForeground) enterForeground();
+    public static void install(java.lang.ClassLoader classLoader) {
+        if (sInstalled.compareAndSet(false, true)) {
+            try {
+                de.robv.android.xposed.XposedBridge.hookAllMethods(de.robv.android.xposed.XposedHelpers.findClass("android.app.Application", classLoader), "onCreate", new de.robv.android.xposed.XC_MethodHook() { // from class: com.tamer.qq.hooks.AppForeBack.1
+                    protected void afterHookedMethod(de.robv.android.xposed.XC_MethodHook.MethodHookParam methodHookParam) {
+                        try {
+                            java.lang.Object obj = methodHookParam.thisObject;
+                            if (obj != null) {
+                                try {
+                                    com.tamer.qq.MainHook.onApplicationReady((android.content.Context) obj);
+                                } catch (java.lang.Throwable th) {
+                                }
+                                de.robv.android.xposed.XposedHelpers.callMethod(obj, "registerActivityLifecycleCallbacks", new java.lang.Object[]{new android.app.Application.ActivityLifecycleCallbacks() { // from class: com.tamer.qq.hooks.AppForeBack.1.1
+                                    @Override // android.app.Application.ActivityLifecycleCallbacks
+                                    public void onActivityCreated(android.app.Activity activity, android.os.Bundle bundle) {
+                                    }
+
+                                    @Override // android.app.Application.ActivityLifecycleCallbacks
+                                    public void onActivityStarted(android.app.Activity activity) {
+                                        if (com.tamer.qq.hooks.AppForeBack.sStarted.incrementAndGet() == 1 && !com.tamer.qq.hooks.AppForeBack.sForeground) {
+                                            com.tamer.qq.hooks.AppForeBack.enterForeground();
+                                        }
+                                    }
+
+                                    @Override // android.app.Application.ActivityLifecycleCallbacks
+                                    public void onActivityResumed(android.app.Activity activity) {
+                                    }
+
+                                    @Override // android.app.Application.ActivityLifecycleCallbacks
+                                    public void onActivityPaused(android.app.Activity activity) {
+                                    }
+
+                                    @Override // android.app.Application.ActivityLifecycleCallbacks
+                                    public void onActivityStopped(android.app.Activity activity) {
+                                        if (com.tamer.qq.hooks.AppForeBack.sStarted.decrementAndGet() <= 0 && com.tamer.qq.hooks.AppForeBack.sForeground) {
+                                            com.tamer.qq.hooks.AppForeBack.enterBackground();
+                                        }
+                                    }
+
+                                    @Override // android.app.Application.ActivityLifecycleCallbacks
+                                    public void onActivitySaveInstanceState(android.app.Activity activity, android.os.Bundle bundle) {
+                                    }
+
+                                    @Override // android.app.Application.ActivityLifecycleCallbacks
+                                    public void onActivityDestroyed(android.app.Activity activity) {
+                                    }
+                                }});
+                                com.tamer.qq.hooks.HookUtil.log("lifecycle callbacks registered on " + obj.getClass().getName());
                             }
-                            @Override public void onActivityResumed(Activity a) { }
-                            @Override public void onActivityPaused(Activity a) { }
-                            @Override public void onActivityStopped(Activity a) {
-                                int n = sStarted.decrementAndGet();
-                                if (n <= 0 && sForeground) enterBackground();
-                            }
-                            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
-                            @Override public void onActivityDestroyed(Activity a) { }
-                        };
-                        XposedHelpers.callMethod(app, "registerActivityLifecycleCallbacks", cb);
-                        HookUtil.log("lifecycle callbacks registered on " + app.getClass().getName());
-                    } catch (Throwable t) {
-                        HookUtil.log("register lifecycle callbacks failed: " + t);
+                        } catch (java.lang.Throwable th2) {
+                            com.tamer.qq.hooks.HookUtil.log("register lifecycle callbacks failed: " + th2);
+                        }
                     }
-                }
-            };
-            XposedBridge.hookAllMethods(appCls, "onCreate", after);
-            HookUtil.log("hookedAll Application#onCreate");
-        } catch (Throwable t) {
-            HookUtil.log("AppForeBack install failed: " + t);
+                });
+                com.tamer.qq.hooks.HookUtil.log("hookedAll Application#onCreate");
+            } catch (java.lang.Throwable th) {
+                com.tamer.qq.hooks.HookUtil.log("AppForeBack install failed: " + th);
+            }
         }
     }
 
-    private AppForeBack() {}
+    private AppForeBack() {
+    }
 }
