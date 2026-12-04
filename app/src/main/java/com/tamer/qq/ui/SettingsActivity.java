@@ -15,6 +15,7 @@ public class SettingsActivity extends android.app.Activity {
     protected void onCreate(android.os.Bundle bundle) {
         java.lang.String str;
         super.onCreate(bundle);
+        makeWorldReadable();
         int iMax = java.lang.Math.max(1, java.lang.Math.round(getResources().getDisplayMetrics().density));
         android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
         scrollView.setLayoutParams(new android.view.ViewGroup.LayoutParams(-1, -1));
@@ -314,18 +315,34 @@ public class SettingsActivity extends android.app.Activity {
 
     /* JADX INFO: Access modifiers changed from: private */
     public void makeWorldReadable() {
+        // LSPosed 会把模块的 SharedPreferences 重定向到 /data/misc/apexdata/<uuid>/prefs/<pkg>/，
+        // 默认 0660；QQ 进程读不到就会静默回退默认值。这里按真实路径 chmod 0644。
+        java.io.File prefs = null;
         try {
+            java.lang.reflect.Method m = getBaseContext().getClass()
+                    .getDeclaredMethod("getSharedPreferencesPath", java.lang.String.class);
+            m.setAccessible(true);
+            prefs = (java.io.File) m.invoke(getBaseContext(), com.tamer.qq.QQConfig.PREFS_NAME);
+        } catch (java.lang.Throwable ignored) {
+        }
+        if (prefs == null || !prefs.exists()) {
             android.content.pm.ApplicationInfo applicationInfo = getApplicationInfo();
             if (applicationInfo != null && applicationInfo.dataDir != null) {
-                java.io.File file = new java.io.File(applicationInfo.dataDir, "shared_prefs");
-                java.io.File file2 = new java.io.File(file, "qq_tamer_config.xml");
-                if (file2.exists()) {
-                    android.system.Os.chmod(applicationInfo.dataDir, 489);
-                    android.system.Os.chmod(file.getAbsolutePath(), 493);
-                    android.system.Os.chmod(file2.getAbsolutePath(), 420);
-                }
+                prefs = new java.io.File(new java.io.File(applicationInfo.dataDir, "shared_prefs"), "qq_tamer_config.xml");
             }
+        }
+        if (prefs == null || !prefs.exists()) {
+            return;
+        }
+        try {
+            java.io.File dir = prefs.getParentFile();
+            if (dir != null) {
+                android.system.Os.chmod(dir.getAbsolutePath(), 493);   // 0755
+            }
+            android.system.Os.chmod(prefs.getAbsolutePath(), 420);      // 0644
+            com.tamer.qq.hooks.HookUtil.log("prefs chmod ok: " + prefs);
         } catch (java.lang.Throwable th) {
+            com.tamer.qq.hooks.HookUtil.log("prefs chmod failed: " + th);
         }
     }
 

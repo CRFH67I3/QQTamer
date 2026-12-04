@@ -76,17 +76,41 @@ release artifact, and a self-contained build pipeline inside the repo.
 | Wadl / YunGame / WinkPublish / ColorNoteSmallScreen / Ilink2KeepAlive 服务类 | 8 个类全部存在 |
 | `com.tencent.mobileqq.activity.SplashActivity`（配置投递钩子） | 存在 |
 
-真机日志（v1.4.95 发布件，同一套 hook 代码，QQ 9.3.85 / versionCode 16920）：
+真机日志（v1.5.0 重建版，QQ 9.3.85 / versionCode 16920，Android 13）：
 
 ```
 [QQTamer] hostFlavor=nt versionCode=16920
+[QQTamer] hookedAll(isAppInstalled, argc=2) on com.tencent.mobileqq.utils.PackageUtil
+[QQTamer] hookedAll(getRedirector, argc=1) on com.tencent.mobileqq.qfix.redirect.PatchRedirectCenter
 [QQTamer] hookedAll(a, argc=2) on com.tencent.mobileqq.vassplash.common.c
 [QQTamer] hookedAll(h, argc=2) on com.tencent.mobileqq.splashad.w
 [QQTamer] hookedAll(startCoreService, argc=1) on com.tencent.mobileqq.app.CoreService
 [QQTamer] startService filter installed (8 suffixes, bg=true)
 [QQTamer] hookedAll android.os.PowerManager$WakeLock#acquire
+[QQTamer] blocked DexPatchInstaller.installDexPatch
 [QQTamer] blocked CoreService.startCoreService (background) #1
+[QQTamer] tombstone: stopped com.tencent.gamecenter.wadl.api.impl.WadlProxyService
+[QQTamer] tombstone: stopped com.tencent.gamecenter.wadl.biz.service.WadlJsBridgeService
+...（7 个杂项服务全部 stop）
+[QQTamer] tombstone: stopped com.tencent.luggage.login.ilink2service.Ilink2KeepAliveService
 ```
+
+`confSrc=tmp-conf` + `effective: splashAd=false tombstone=true alive=true` 与写入的配置一致，
+`/data/data/com.tencent.mobileqq/files/qq_tamer_alive.txt` 也按 `debug_alive_marker` 落盘，配置链路通。
+
+## 配置如何生效 / How settings reach the host
+
+1. **conf 文件（实测可用）**：设置页每次切换开关都会把配置写到
+   `/data/local/tmp/qq_tamer.conf`、`/data/system/qq_tamer.conf`、`/data/adb/qq_tamer/qq_tamer.conf`（`su` + `chmod 644`）；
+   hook 侧按 `qq_tamer.conf` 优先读取，日志 `confSrc=tmp-conf`。
+2. **XSharedPreferences**：LSPosed 会把模块 prefs 重定向到 `/data/misc/apexdata/<uuid>/prefs/com.tamer.qq/`，
+   默认 `0660`，QQ 进程读不到就静默回退默认值（日志 `canRead=false`）。设置页会把该文件 chmod 成 `0644`
+   （`makeWorldReadable()`），修复后 `confSrc=xsp` 且开关值生效。
+3. **ConfigProvider**：`content://com.tamer.qq.config/prefs`，在 Android 11+ 受包可见性限制，
+   本机实测 QQ 侧报 `No content provider`，仅作为兜底。
+
+> 首次在设置页切换开关时，Magisk 会弹一次 root 授权（模块需要 root 才能写 `/data/local/tmp`）。
+> 不授予 root 时，开关只会留在模块自己的 prefs 里，QQ 侧读不到。
 
 ## 设计原则（风控优先）/ Design principles (risk-control first)
 
@@ -124,9 +148,8 @@ SDK 路径读 `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `local.properties`。
 
 - 消息流/空间/小世界信息流广告未处理 / AIO feed / Qzone / mini-world in-feed ads not handled;
 - 仅主进程生效（`:MSF`/`:peak` 等子进程跳过）;
-- Play 8.2.11 分支的专修项不适用于 NT 9.3.x；NT 分支只有通用能力（省电/去开屏/环境清洗/热更守卫）;
-- 9.3.85 上的锚点与真机加载已验证；v1.5.0 由反编译源码重建，尚未在真机回归全部开关
-  （验证时设备已断开，日志证据来自同源 v1.4.95 发布件）;
+- NT 分支只有通用能力（省电/去开屏/环境清洗/热更守卫）；Play 分支专修项未在 NT 上启用;
+- 9.3.85.43200 已实机回归：hook 全部 armed、墓碑停服务、CoreService 拦截、配置链路（conf 文件）均验证通过;
 - QQ 升级可能使混淆锚点漂移，升级后先看 `hook FAILED` 日志。
 
 ## 鸣谢 / Acknowledgments
